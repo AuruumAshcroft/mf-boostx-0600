@@ -5,7 +5,7 @@
 // directory, exactly as the starter does, and validates the file first so a
 // broken or empty list fails loudly instead of silently submitting nothing.
 // Stdlib only, deterministic, no network, no clock.
-import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const BOT_DIR = process.env.MAKEFUN_BOT_DIR ?? '/bot';
@@ -37,5 +37,12 @@ try {
   copyFileSync(source, target);
 } catch (err) {
   console.error(`POSTS.json could not be copied from ${BOT_DIR}: ${(err as Error).message}`);
+  process.exit(1);
+}
+
+// Confirm the copy really landed: the output file must exist and hold bytes,
+// so a silent write failure can never pass as a successful run.
+if (!existsSync(target) || statSync(target).size === 0) {
+  console.error(`POSTS.json was not written to ${OUTPUT_DIR} (missing or empty)`);
   process.exit(1);
 }
